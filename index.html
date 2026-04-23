@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f4f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 1.5rem;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e0deda;
+      border-radius: 14px;
+      padding: 1.75rem;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .pw-display {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #1a1a1a;
+      background: #f4f4f0;
+      border: 1px solid #e0deda;
+      border-radius: 8px;
+      padding: 14px 16px;
+      min-height: 52px;
+      word-break: break-all;
+      margin-bottom: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.5rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid #c8c6c0;
+      border-radius: 8px;
+      background: #fff;
+      color: #1a1a1a;
+      padding: 9px 20px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:hover  { background: #f4f4f0; }
+    button:active { transform: scale(0.97); }
+    .gen-btn { flex: 1; }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .slider-row label { font-size: 0.8rem; color: #666; }
+    .slider-row span  { font-size: 0.8rem; font-weight: 600; font-family: monospace; }
+
+    input[type="range"] {
+      width: 100%;
+      margin-bottom: 1.25rem;
+      accent-color: #1a1a1a;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 10px;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+
+    .options label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.825rem;
+      cursor: pointer;
+      color: #333;
+    }
+
+    input[type="checkbox"] { accent-color: #1a1a1a; width: 15px; height: 15px; }
+
+    .strength-section {
+      border-top: 1px solid #e0deda;
+      padding-top: 1rem;
+    }
+
+    .strength-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .strength-header span { font-size: 0.75rem; color: #888; }
+
+    .bar-track {
+      height: 5px;
+      background: #e0deda;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 3px;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    .note {
+      font-size: 0.72rem;
+      color: #aaa;
+      text-align: center;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Password Generator</h1>
+  <p class="subtitle">Letters &amp; numbers</p>
+
+  <div class="card">
+
+    <div class="pw-display" id="pw-out">click generate</div>
+
+    <div class="btn-row">
+      <button class="gen-btn" onclick="generate()">Generate</button>
+      <button id="copy-btn"   onclick="copyPassword()">Copy</button>
+    </div>
+
+    <div class="slider-row">
+      <label for="pw-len">Length</label>
+      <span id="len-val">16</span>
+    </div>
+    <input type="range" id="pw-len" min="6" max="64" value="16" step="1"
+           oninput="document.getElementById('len-val').textContent=this.value; generate()">
+
+    <p class="section-label">Character sets</p>
+    <div class="options">
+      <label><input type="checkbox" id="upper"    checked onchange="generate()"> Uppercase (A–Z)</label>
+      <label><input type="checkbox" id="lower"    checked onchange="generate()"> Lowercase (a–z)</label>
+      <label><input type="checkbox" id="nums"     checked onchange="generate()"> Numbers (0–9)</label>
+      <label><input type="checkbox" id="no-ambig"        onchange="generate()"> Exclude ambiguous (0, O, l, 1)</label>
+    </div>
+
+    <div class="strength-section">
+      <div class="strength-header">
+        <span>Strength</span>
+        <span id="strength-label" style="font-size:0.75rem;font-weight:600;"></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="strength-bar"></div></div>
+    </div>
+
+  </div>
+
+  <p class="note">Generated in your browser — never sent anywhere.</p>
+
+  <script>
+    const UPPER  = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const LOWER  = 'abcdefghijklmnopqrstuvwxyz';
+    const DIGITS = '0123456789';
+    const AMBIG  = '0Ol1';
+
+    // Pick a random character from a string
+    function randomFrom(str) {
+      return str[Math.floor(Math.random() * str.length)];
+    }
+
+    function generate() {
+      let pool = '';
+      const guaranteed = [];  // one char guaranteed from each checked set
+
+      if (document.getElementById('upper').checked)  { pool += UPPER;  guaranteed.push(randomFrom(UPPER)); }
+      if (document.getElementById('lower').checked)  { pool += LOWER;  guaranteed.push(randomFrom(LOWER)); }
+      if (document.getElementById('nums').checked)   { pool += DIGITS; guaranteed.push(randomFrom(DIGITS)); }
+
+      if (!pool) {
+        document.getElementById('pw-out').textContent = 'pick at least one option';
+        return;
+      }
+
+      // Strip ambiguous characters if option is checked
+      if (document.getElementById('no-ambig').checked) {
+        pool = pool.split('').filter(c => !AMBIG.includes(c)).join('');
+      }
+
+      const len   = parseInt(document.getElementById('pw-len').value);
+      const chars = [];
+
+      // Fill array with random characters from the pool
+      for (let i = 0; i < len; i++) chars.push(randomFrom(pool));
+
+      // Overwrite random slots with one guaranteed char per set
+      guaranteed.forEach(ch => {
+        const safe = (document.getElementById('no-ambig').checked && AMBIG.includes(ch))
+          ? randomFrom(pool) : ch;
+        chars[Math.floor(Math.random() * len)] = safe;
+      });
+
+      document.getElementById('pw-out').textContent = chars.join('');
+      updateStrength(pool.length, len);
+    }
+
+    // Strength uses bits of entropy: log2(poolSize ^ length)
+    function updateStrength(poolSize, len) {
+      const entropy = Math.log2(Math.pow(poolSize, len));
+      let width, color, label;
+      if      (entropy < 40) { width = 25;  color = '#E24B4A'; label = 'Weak'; }
+      else if (entropy < 60) { width = 50;  color = '#EF9F27'; label = 'Fair'; }
+      else if (entropy < 80) { width = 75;  color = '#639922'; label = 'Strong'; }
+      else                   { width = 100; color = '#1D9E75'; label = 'Excellent'; }
+      document.getElementById('strength-bar').style.width      = width + '%';
+      document.getElementById('strength-bar').style.background = color;
+      document.getElementById('strength-label').textContent    = label;
+      document.getElementById('strength-label').style.color    = color;
+    }
+
+    function copyPassword() {
+      const pw  = document.getElementById('pw-out').textContent;
+      const bad = ['click generate', 'pick at least one option'];
+      if (bad.includes(pw)) return;
+      navigator.clipboard.writeText(pw).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 1500);
+      });
+    }
+
+    // Generate one on page load
+    generate();
+  </script>
+
+</body>
+</html>
