@@ -1,274 +1,290 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Password Generator</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: #f4f4f0;
-      color: #1a1a1a;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1rem;
-    }
-
-    h1 {
-      font-size: 1.4rem;
-      font-weight: 600;
-      margin-bottom: 0.25rem;
-    }
-
-    .subtitle {
-      font-size: 0.8rem;
-      color: #888;
-      margin-bottom: 1.5rem;
-    }
-
-    .card {
-      background: #fff;
-      border: 1px solid #e0deda;
-      border-radius: 14px;
-      padding: 1.75rem;
-      width: 100%;
-      max-width: 480px;
-    }
-
-    .pw-display {
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 1.1rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      color: #1a1a1a;
-      background: #f4f4f0;
-      border: 1px solid #e0deda;
-      border-radius: 8px;
-      padding: 14px 16px;
-      min-height: 52px;
-      word-break: break-all;
-      margin-bottom: 10px;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 1.5rem;
-    }
-
-    button {
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 0.875rem;
-      font-weight: 500;
-      border: 1px solid #c8c6c0;
-      border-radius: 8px;
-      background: #fff;
-      color: #1a1a1a;
-      padding: 9px 20px;
-      transition: background 0.15s, transform 0.1s;
-    }
-
-    button:hover  { background: #f4f4f0; }
-    button:active { transform: scale(0.97); }
-    .gen-btn { flex: 1; }
-
-    .slider-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-    .slider-row label { font-size: 0.8rem; color: #666; }
-    .slider-row span  { font-size: 0.8rem; font-weight: 600; font-family: monospace; }
-
-    input[type="range"] {
-      width: 100%;
-      margin-bottom: 1.25rem;
-      accent-color: #1a1a1a;
-    }
-
-    .section-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #aaa;
-      margin-bottom: 10px;
-    }
-
-    .options {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 1.25rem;
-    }
-
-    .options label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.825rem;
-      cursor: pointer;
-      color: #333;
-    }
-
-    input[type="checkbox"] { accent-color: #1a1a1a; width: 15px; height: 15px; }
-
-    .strength-section {
-      border-top: 1px solid #e0deda;
-      padding-top: 1rem;
-    }
-
-    .strength-header {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .strength-header span { font-size: 0.75rem; color: #888; }
-
-    .bar-track {
-      height: 5px;
-      background: #e0deda;
-      border-radius: 3px;
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 3px;
-      transition: width 0.3s ease, background 0.3s ease;
-    }
-
-    .note {
-      font-size: 0.72rem;
-      color: #aaa;
-      text-align: center;
-      margin-top: 12px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Bird</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  canvas {
+    display: block;
+    border-radius: 12px;
+    box-shadow: 0 0 40px rgba(100,200,255,0.2);
+  }
+</style>
 </head>
 <body>
+<canvas id="game"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
 
-  <h1>Password Generator</h1>
-  <p class="subtitle">Letters &amp; numbers</p>
+const W = 360;
+const H = 640;
+canvas.width = W;
+canvas.height = H;
 
-  <div class="card">
+const GRAVITY = 0.27;
+const FLAP = -6.5;
+const PIPE_W = 52;
+const PIPE_GAP = 155;
+const PIPE_SPEED = 2.4;
+const BIRD_X = 80;
+const BIRD_R = 16;
 
-    <div class="pw-display" id="pw-out">click generate</div>
+let state = 'idle';
+let bird, pipes, score, frame, best;
 
-    <div class="btn-row">
-      <button class="gen-btn" onclick="generate()">Generate</button>
-      <button id="copy-btn"   onclick="copyPassword()">Copy</button>
-    </div>
+function init() {
+  bird = { y: H / 2, vy: 0, angle: 0 };
+  pipes = [];
+  score = 0;
+  frame = 0;
+  if (best === undefined) best = 0;
+}
+init();
 
-    <div class="slider-row">
-      <label for="pw-len">Length</label>
-      <span id="len-val">16</span>
-    </div>
-    <input type="range" id="pw-len" min="6" max="64" value="16" step="1"
-           oninput="document.getElementById('len-val').textContent=this.value; generate()">
+function flap() {
+  if (state === 'idle') { state = 'play'; }
+  if (state === 'play') { bird.vy = FLAP; }
+  if (state === 'dead') { state = 'idle'; init(); }
+}
 
-    <p class="section-label">Character sets</p>
-    <div class="options">
-      <label><input type="checkbox" id="upper"    checked onchange="generate()"> Uppercase (A–Z)</label>
-      <label><input type="checkbox" id="lower"    checked onchange="generate()"> Lowercase (a–z)</label>
-      <label><input type="checkbox" id="nums"     checked onchange="generate()"> Numbers (0–9)</label>
-      <label><input type="checkbox" id="no-ambig"        onchange="generate()"> Exclude ambiguous (0, O, l, 1)</label>
-    </div>
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); flap(); } });
+canvas.addEventListener('pointerdown', flap);
 
-    <div class="strength-section">
-      <div class="strength-header">
-        <span>Strength</span>
-        <span id="strength-label" style="font-size:0.75rem;font-weight:600;"></span>
-      </div>
-      <div class="bar-track"><div class="bar-fill" id="strength-bar"></div></div>
-    </div>
+function addPipe() {
+  const top = 80 + Math.random() * (H - PIPE_GAP - 160);
+  pipes.push({ x: W + 10, top });
+}
 
-  </div>
+function drawSky() {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#1a1a3e');
+  grad.addColorStop(1, '#16213e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  // Stars
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  const starSeeds = [[30,40],[80,20],[150,60],[220,15],[300,45],[340,30],[60,90],[270,80],[190,35],[120,75]];
+  for (const [sx, sy] of starSeeds) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 1, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
 
-  <p class="note">Generated in your browser — never sent anywhere.</p>
+function drawGround() {
+  ctx.fillStyle = '#5d4037';
+  ctx.fillRect(0, H - 70, W, 70);
+  ctx.fillStyle = '#388e3c';
+  ctx.fillRect(0, H - 70, W, 14);
+  // Grass blades hint
+  ctx.fillStyle = '#43a047';
+  for (let i = 0; i < W; i += 18) {
+    ctx.fillRect(i, H - 70, 3, 6);
+    ctx.fillRect(i + 9, H - 70, 2, 4);
+  }
+}
 
-  <script>
-    const UPPER  = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const LOWER  = 'abcdefghijklmnopqrstuvwxyz';
-    const DIGITS = '0123456789';
-    const AMBIG  = '0Ol1';
+function drawPipe(x, top) {
+  const bot = top + PIPE_GAP;
+  const r = 8;
 
-    // Pick a random character from a string
-    function randomFrom(str) {
-      return str[Math.floor(Math.random() * str.length)];
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(x + 4, r, PIPE_W, top - r);
+  ctx.fillRect(x + 4, bot, PIPE_W, H - 70 - bot);
+
+  // Pipe body - top
+  ctx.fillStyle = '#33691e';
+  ctx.fillRect(x, r, PIPE_W, top - r);
+  // Pipe cap - top
+  ctx.fillStyle = '#558b2f';
+  ctx.beginPath();
+  ctx.roundRect(x - 5, top - 28, PIPE_W + 10, 28, [r, r, 0, 0]);
+  ctx.fill();
+  // Highlight top pipe
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(x + 6, r, 8, top - r - 28);
+
+  // Pipe body - bottom
+  ctx.fillStyle = '#33691e';
+  ctx.fillRect(x, bot, PIPE_W, H - 70 - bot);
+  // Pipe cap - bottom
+  ctx.fillStyle = '#558b2f';
+  ctx.beginPath();
+  ctx.roundRect(x - 5, bot, PIPE_W + 10, 28, [0, 0, r, r]);
+  ctx.fill();
+  // Highlight bottom pipe
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(x + 6, bot + 28, 8, H - 70 - bot - 28);
+}
+
+function drawBird() {
+  ctx.save();
+  ctx.translate(BIRD_X, bird.y);
+  ctx.rotate(bird.angle);
+
+  // Body
+  ctx.fillStyle = '#fdd835';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, BIRD_R, BIRD_R - 2, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Wing
+  ctx.fillStyle = '#f9a825';
+  ctx.beginPath();
+  ctx.ellipse(-4, 3, 9, 5, -0.4, 0, Math.PI*2);
+  ctx.fill();
+
+  // Belly
+  ctx.fillStyle = '#fff9c4';
+  ctx.beginPath();
+  ctx.ellipse(3, 2, 8, 6, 0.2, 0, Math.PI*2);
+  ctx.fill();
+
+  // Eye
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(7, -4, 5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#1a237e';
+  ctx.beginPath();
+  ctx.arc(8, -4, 3, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(9, -5, 1, 0, Math.PI*2);
+  ctx.fill();
+
+  // Beak
+  ctx.fillStyle = '#ff8f00';
+  ctx.beginPath();
+  ctx.moveTo(12, -1);
+  ctx.lineTo(20, 2);
+  ctx.lineTo(12, 5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawScore() {
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 42px "Segoe UI", sans-serif';
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 6;
+  ctx.fillText(score, W / 2, 80);
+  ctx.shadowBlur = 0;
+}
+
+function drawIdle() {
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.roundRect(W/2 - 120, H/2 - 80, 240, 150, 16);
+  ctx.fill();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fdd835';
+  ctx.font = 'bold 36px "Segoe UI", sans-serif';
+  ctx.fillText('Flappy Bird', W/2, H/2 - 28);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '16px "Segoe UI", sans-serif';
+  ctx.fillText('Tap or press Space to start', W/2, H/2 + 10);
+
+  if (best > 0) {
+    ctx.fillStyle = '#b0bec5';
+    ctx.font = '14px "Segoe UI", sans-serif';
+    ctx.fillText(`Best: ${best}`, W/2, H/2 + 42);
+  }
+}
+
+function drawDead() {
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.beginPath();
+  ctx.roundRect(W/2 - 130, H/2 - 110, 260, 200, 16);
+  ctx.fill();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ef5350';
+  ctx.font = 'bold 34px "Segoe UI", sans-serif';
+  ctx.fillText('Game Over', W/2, H/2 - 56);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '22px "Segoe UI", sans-serif';
+  ctx.fillText(`Score: ${score}`, W/2, H/2 - 10);
+
+  ctx.fillStyle = '#fdd835';
+  ctx.font = '16px "Segoe UI", sans-serif';
+  ctx.fillText(`Best: ${best}`, W/2, H/2 + 24);
+
+  ctx.fillStyle = '#b0bec5';
+  ctx.font = '14px "Segoe UI", sans-serif';
+  ctx.fillText('Tap or Space to try again', W/2, H/2 + 62);
+}
+
+function collides() {
+  const bx = BIRD_X, by = bird.y;
+  if (by + BIRD_R > H - 70 || by - BIRD_R < 0) return true;
+  for (const p of pipes) {
+    if (bx + BIRD_R - 6 > p.x && bx - BIRD_R + 4 < p.x + PIPE_W) {
+      if (by - BIRD_R + 2 < p.top - 4 || by + BIRD_R - 2 > p.top + PIPE_GAP + 4) return true;
     }
+  }
+  return false;
+}
 
-    function generate() {
-      let pool = '';
-      const guaranteed = [];  // one char guaranteed from each checked set
+function loop() {
+  requestAnimationFrame(loop);
+  drawSky();
 
-      if (document.getElementById('upper').checked)  { pool += UPPER;  guaranteed.push(randomFrom(UPPER)); }
-      if (document.getElementById('lower').checked)  { pool += LOWER;  guaranteed.push(randomFrom(LOWER)); }
-      if (document.getElementById('nums').checked)   { pool += DIGITS; guaranteed.push(randomFrom(DIGITS)); }
+  if (state === 'play') {
+    frame++;
+    bird.vy += GRAVITY;
+    bird.y += bird.vy;
+    bird.angle = Math.max(-0.4, Math.min(Math.PI / 3, bird.vy * 0.06));
 
-      if (!pool) {
-        document.getElementById('pw-out').textContent = 'pick at least one option';
-        return;
-      }
+    if (frame % 80 === 0) addPipe();
 
-      // Strip ambiguous characters if option is checked
-      if (document.getElementById('no-ambig').checked) {
-        pool = pool.split('').filter(c => !AMBIG.includes(c)).join('');
-      }
-
-      const len   = parseInt(document.getElementById('pw-len').value);
-      const chars = [];
-
-      // Fill array with random characters from the pool
-      for (let i = 0; i < len; i++) chars.push(randomFrom(pool));
-
-      // Overwrite random slots with one guaranteed char per set
-      guaranteed.forEach(ch => {
-        const safe = (document.getElementById('no-ambig').checked && AMBIG.includes(ch))
-          ? randomFrom(pool) : ch;
-        chars[Math.floor(Math.random() * len)] = safe;
-      });
-
-      document.getElementById('pw-out').textContent = chars.join('');
-      updateStrength(pool.length, len);
+    for (const p of pipes) {
+      p.x -= PIPE_SPEED;
+      if (!p.scored && p.x + PIPE_W < BIRD_X) { p.scored = true; score++; }
     }
+    pipes = pipes.filter(p => p.x + PIPE_W > -10);
 
-    // Strength uses bits of entropy: log2(poolSize ^ length)
-    function updateStrength(poolSize, len) {
-      const entropy = Math.log2(Math.pow(poolSize, len));
-      let width, color, label;
-      if      (entropy < 40) { width = 25;  color = '#E24B4A'; label = 'Weak'; }
-      else if (entropy < 60) { width = 50;  color = '#EF9F27'; label = 'Fair'; }
-      else if (entropy < 80) { width = 75;  color = '#639922'; label = 'Strong'; }
-      else                   { width = 100; color = '#1D9E75'; label = 'Excellent'; }
-      document.getElementById('strength-bar').style.width      = width + '%';
-      document.getElementById('strength-bar').style.background = color;
-      document.getElementById('strength-label').textContent    = label;
-      document.getElementById('strength-label').style.color    = color;
+    if (collides()) {
+      state = 'dead';
+      if (score > best) best = score;
     }
+  }
 
-    function copyPassword() {
-      const pw  = document.getElementById('pw-out').textContent;
-      const bad = ['click generate', 'pick at least one option'];
-      if (bad.includes(pw)) return;
-      navigator.clipboard.writeText(pw).then(() => {
-        const btn = document.getElementById('copy-btn');
-        btn.textContent = 'Copied!';
-        setTimeout(() => btn.textContent = 'Copy', 1500);
-      });
-    }
+  if (state === 'idle') {
+    bird.y = H/2 + Math.sin(Date.now() / 400) * 8;
+    bird.angle = 0;
+  }
 
-    // Generate one on page load
-    generate();
-  </script>
+  for (const p of pipes) drawPipe(p.x, p.top);
+  drawGround();
+  drawBird();
 
+  if (state === 'play') drawScore();
+  if (state === 'idle') drawIdle();
+  if (state === 'dead') drawDead();
+}
+
+loop();
+</script>
 </body>
 </html>
